@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument('--cache', metavar='PATH', default=None,
                     help='翻译缓存文件路径（默认用户缓存目录）')
     ap.add_argument('--glossary', metavar='PATH', default=None,
-                    help='术语表 JSON 路径（默认使用包内 glossary/terms_zh.json）')
+                    help='术语表 JSON 路径（默认使用包内 paper_translate/glossary/terms_zh.json）')
     ap.add_argument('--version', action='version',
                     version=f'paper-translate {__version__}')
     return ap

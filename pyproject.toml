@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ version = "0.1.0"
 description = "本地英文论文转中文工具：保留公式与版式的 Markdown/PDF/Word 翻译"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "AGPL-3.0-only" }
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
 dependencies = [
     "pymupdf>=1.24",
     "curl_cffi>=0.7",
@@ -19,3 +20,6 @@ paper-translate = "paper_translate.cli:main"
 
 [tool.setuptools]
 packages = ["paper_translate", "paper_translate.translate"]
+
+[tool.setuptools.package-data]
+paper_translate = ["glossary/*.json"]

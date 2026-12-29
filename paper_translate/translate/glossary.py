@@ -2,9 +2,13 @@
 """B：术语表加载与替换。"""
 import json
 import sys
+from importlib import resources
 from pathlib import Path
 
-DEFAULT_GLOSSARY = Path(__file__).resolve().parents[2] / 'glossary' / 'terms_zh.json'
+
+def default_glossary():
+    """默认术语表在包内的资源路径（paper_translate/glossary/terms_zh.json）。"""
+    return resources.files('paper_translate').joinpath('glossary').joinpath('terms_zh.json')
 
 
 def _parse_pairs(data, path) -> list[tuple[str, str]]:
@@ -30,20 +34,21 @@ def load_glossary(path: str | None = None) -> list[tuple[str, str]]:
     显式路径不存在或 JSON 非法抛 ValueError；默认文件缺失打印警告返回 []。
     """
     if path is None:
-        p = DEFAULT_GLOSSARY
-        if not p.exists():
-            print(f"警告：找不到默认术语表 {p}", file=sys.stderr)
+        source = default_glossary()
+        if not source.is_file():
+            print(f"警告：找不到默认术语表 {source}", file=sys.stderr)
             return []
     else:
         p = Path(path)
         if not p.exists():
             raise ValueError(f"术语表文件不存在：{p}")
+        source = p
     try:
-        with open(p, 'r', encoding='utf-8') as f:
+        with source.open('r', encoding='utf-8') as f:
             data = json.load(f)
     except Exception as e:
-        raise ValueError(f"术语表 JSON 解析失败：{p}: {e}")
-    return _parse_pairs(data, p)
+        raise ValueError(f"术语表 JSON 解析失败：{source}: {e}")
+    return _parse_pairs(data, source)
 
 
 def apply_terms(text: str, terms: list[tuple[str, str]]) -> str:

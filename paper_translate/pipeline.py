@@ -16,20 +16,58 @@ from .translate import glossary as glossary_mod
 
 
 def run(args) -> int:
-    """执行完整翻译流程，返回退出码（0 成功，1 找不到文件）。"""
+    """执行完整翻译流程，返回退出码（0 成功，1 输入或配置错误）。"""
     a = args
     pdf = os.path.abspath(a.pdf)
     if not os.path.exists(pdf):
         print(f"找不到文件：{pdf}")
         return 1
 
-    doc = pymupdf.open(pdf)
+    try:
+        doc = pymupdf.open(pdf)
+    except PermissionError:
+        print(f"无法读取文件：没有访问权限：{pdf}")
+        return 1
+    except Exception as e:
+        print(f"无法打开 PDF：文件损坏或不是有效的 PDF（{e}）")
+        return 1
+    if doc.needs_pass:
+        doc.close()
+        print("无法打开 PDF：文件已加密，需要密码")
+        return 1
+    if doc.page_count == 0:
+        doc.close()
+        print("无法打开 PDF：文档没有任何页面")
+        return 1
     base = os.path.splitext(pdf)[0]
 
     cache_path = a.cache or cache_mod.default_cache_path()
     cache_dict = {} if a.no_cache else cache_mod.load_cache(cache_path)
-    terms = glossary_mod.load_glossary(a.glossary)
+    try:
+        terms = glossary_mod.load_glossary(a.glossary)
+    except ValueError as e:
+        doc.close()
+        print(f"术语表错误：{e}")
+        return 1
     apply = lambda s: glossary_mod.apply_terms(s, terms)
+
+    # 先校验翻译服务配置（如缺少 OPENAI_API_KEY / DEEPL_API_KEY），再开始处理文档
+    def _progress(done, tot):
+        if done % 10 == 0:
+            print(f"  已译 {done}/{tot}")
+
+    try:
+        engine = TranslationEngine(
+            provider=a.provider,
+            jobs=max(1, a.jobs),
+            cache=cache_dict,
+            save=lambda: cache_mod.save_cache(cache_dict, cache_path),
+            progress=_progress,
+        )
+    except ValueError as e:
+        doc.close()
+        print(f"翻译服务配置错误：{e}")
+        return 1
 
     # ---- 1+2. 抽取 + 重组
     pages_raw = extract.extract(doc)
@@ -88,17 +126,6 @@ def run(args) -> int:
           f"待译 {total} 段")
 
     # ---- 4. 翻译
-    def _progress(done, tot):
-        if done % 10 == 0:
-            print(f"  已译 {done}/{tot}")
-
-    engine = TranslationEngine(
-        provider=a.provider,
-        jobs=max(1, a.jobs),
-        cache=cache_dict,
-        save=lambda: cache_mod.save_cache(cache_dict, cache_path),
-        progress=_progress,
-    )
     results = engine.translate_pending(pending)
     fail = sum(1 for v in results.values() if not v)
     if fail:

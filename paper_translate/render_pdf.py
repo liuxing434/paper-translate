@@ -118,11 +118,18 @@ def html_to_pdf(html_text: str, pdf_path: str) -> bool:
             f.write(html_text)
         prof = os.path.join(tmpd, 'edge_profile')
         url = Path(html_path).resolve().as_uri()
-        r = subprocess.run(
-            [edge, '--headless=new', '--disable-gpu', '--no-pdf-header-footer',
-             '--virtual-time-budget=8000',
-             f'--user-data-dir={prof}', f'--print-to-pdf={pdf_path}', url],
-            capture_output=True, timeout=120)
+        try:
+            r = subprocess.run(
+                [edge, '--headless=new', '--disable-gpu', '--no-pdf-header-footer',
+                 '--virtual-time-budget=8000',
+                 f'--user-data-dir={prof}', f'--print-to-pdf={pdf_path}', url],
+                capture_output=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            print("  转 PDF 失败：Microsoft Edge 执行超时")
+            return False
+        except OSError as e:
+            print(f"  转 PDF 失败：无法运行 Microsoft Edge（{e}）")
+            return False
         # Edge 启动器会先返回，PDF 由子进程稍后写出 → 轮询等文件落盘且大小稳定
         deadline, last = time.time() + 90, -1
         while time.time() < deadline:
@@ -148,9 +155,17 @@ def markdown_to_docx(md_path: str, docx_path: str) -> bool:
     if not pandoc:
         print("  转 Word 失败：未找到 pandoc（请安装 pandoc 并加入 PATH）")
         return False
-    r = subprocess.run([pandoc, md_path, '-o', docx_path], capture_output=True)
+    try:
+        r = subprocess.run([pandoc, md_path, '-o', docx_path],
+                           capture_output=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        print("  转 Word 失败：pandoc 执行超时")
+        return False
+    except OSError as e:
+        print(f"  转 Word 失败：无法运行 pandoc（{e}）")
+        return False
     if r.returncode != 0:
-        print("  转 Word 失败：",
-              (r.stderr or b'').decode('utf-8', 'ignore')[:200])
+        msg = (r.stderr or b'').decode('utf-8', 'ignore')[:200]
+        print("  转 Word 失败：", msg.strip() or f"pandoc 退出码 {r.returncode}")
         return False
     return True
