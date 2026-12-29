@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""B：翻译服务基类。桩文件，由 B 实现。"""
+"""翻译服务基类与译文有效性判断。"""
 from abc import ABC, abstractmethod
 
 
 def bad_translation(v: str) -> bool:
-    """判断译文是否无效（空、MyMemory 警告、[翻译失败…）。"""
-    raise NotImplementedError
+    """判断译文是否无效：空串、MyMemory 警告或“[翻译失败”开头。"""
+    return (not v) or ('MYMEMORY WARNING' in v) or v.startswith('[翻译失败')
 
 
 class Translator(ABC):
@@ -18,5 +18,5 @@ class Translator(ABC):
         raise NotImplementedError
 
     def refresh(self) -> None:
-        """刷新会话/令牌（可选）。"""
-        raise NotImplementedError
+        """刷新会话/令牌（默认 no-op）。"""
+        return None
