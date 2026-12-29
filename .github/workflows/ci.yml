@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        python-version: ["3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +20,20 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Compile check
-        run: python -m compileall -q paper_translate translate_paper.py
+        run: python -m compileall -q paper_translate tests translate_paper.py
       - name: Run tests
         run: python -m unittest discover -s tests -v
+
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel
+        run: python -m pip wheel --no-deps -w dist .
+      - name: Install wheel
+        run: python -m pip install dist/*.whl
+      - name: Check installed wheel outside repo
+        run: cd "$RUNNER_TEMP" && python -c "import paper_translate; from paper_translate.translate.glossary import load_glossary; assert 'site-packages' in paper_translate.__file__, paper_translate.__file__; terms = load_glossary(); assert len(terms) == 16, len(terms); print('wheel glossary ok:', len(terms))"

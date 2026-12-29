@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -58,6 +59,30 @@ class TestMissingExternalTools(unittest.TestCase):
                     ok = render_pdf.html_to_pdf('<html></html>', pdf)
             self.assertFalse(ok)
             self.assertIn('未找到 Microsoft Edge', out.getvalue())
+
+    def test_markdown_to_docx_timeout(self):
+        with patch('paper_translate.render_pdf.shutil.which',
+                   return_value='pandoc'), \
+                patch('paper_translate.render_pdf.subprocess.run',
+                      side_effect=subprocess.TimeoutExpired(
+                          cmd='pandoc', timeout=120)):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ok = render_pdf.markdown_to_docx('a.md', 'a.docx')
+        self.assertFalse(ok)
+        self.assertIn('超时', out.getvalue())
+
+    def test_html_to_pdf_timeout(self):
+        with patch('paper_translate.render_pdf._find_edge',
+                   return_value='edge'), \
+                patch('paper_translate.render_pdf.subprocess.run',
+                      side_effect=subprocess.TimeoutExpired(
+                          cmd='edge', timeout=120)):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ok = render_pdf.html_to_pdf('<html></html>', 'a.pdf')
+        self.assertFalse(ok)
+        self.assertIn('超时', out.getvalue())
 
 
 if __name__ == '__main__':

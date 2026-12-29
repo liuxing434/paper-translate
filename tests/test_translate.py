@@ -66,6 +66,15 @@ class TestCache(unittest.TestCase):
 
 
 class TestGlossary(unittest.TestCase):
+    def test_default_glossary_resource_in_package(self):
+        resource = glossary_mod.default_glossary()
+        self.assertTrue(resource.is_file())
+        self.assertIn(
+            'paper_translate/glossary/terms_zh.json',
+            str(resource).replace('\\', '/'),
+        )
+        self.assertEqual(len(glossary_mod.load_glossary()), 16)
+
     def test_default_glossary_matches_old_order(self):
         expected = [
             ('索引词', '关键词'), ('星星', '恒星'),

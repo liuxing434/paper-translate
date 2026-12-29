@@ -67,6 +67,8 @@ class TestPipelineMissingFile(unittest.TestCase):
                 rc = pipeline.run(args)
             self.assertEqual(rc, 1)
             self.assertIn('找不到文件', out.getvalue())
+            self.assertIn(os.path.abspath(missing), out.getvalue())
+            self.assertNotIn('Traceback', out.getvalue())
 
 
 if __name__ == '__main__':
