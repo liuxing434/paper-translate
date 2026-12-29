@@ -5,7 +5,7 @@
 
 ## 运行与测试环境
 
-- 推荐 Python 3.12（部分环境下其他版本的 PyMuPDF 动态库可能加载失败）。
+- 需要 Python 3.10+，推荐 3.12；CI 覆盖 3.10–3.13（Windows + Ubuntu）。
 - 运行入口：`python translate_paper.py 论文.pdf [选项]`
 - 安装依赖：`pip install -r requirements.txt`
 - 测试用标准库 `unittest`（不引入 pytest）：
@@ -14,7 +14,7 @@
 
 ## 依赖与许可证
 
-- 许可证：AGPL-3.0（与 PyMuPDF 一致）。
+- 许可证：AGPL-3.0-only（与项目与 PyMuPDF 声明一致）。
 - 不新增第三方依赖，只用 `pymupdf`、`curl_cffi` 和标准库。
 - 平台 Windows 优先；中文字体或 Edge / pandoc 缺失时打印清楚提示并返回失败或跳过，不崩溃。
 
@@ -36,10 +36,11 @@
 - 注释用中文，风格简洁。
 - 不修改旧脚本；不在其他模块里塞入不属于其职责的业务逻辑。
 
-## 模块归属
+## 模块说明
 
-- W0：`translate_paper.py`、`paper_translate/cli.py`、`pipeline.py`、`models.py`、`formula.py`、包骨架与文档。
-- A：`extract.py`、`structure.py`、`classify.py`。
-- B：`translate/` 全部、`glossary/terms_zh.json`。
-- C：`render_md.py`、`render_pdf.py`、`render_layout.py`。
-- D：`tests/`、`README.md`、`LICENSE`、`pyproject.toml`、CI 等。
+- 入口与公共层：`translate_paper.py`、`paper_translate/cli.py`、`pipeline.py`、`models.py`、`formula.py`
+- 抽取、重排与分类：`paper_translate/extract.py`、`structure.py`、`classify.py`
+- 翻译、缓存与术语表：`paper_translate/translate/`、`paper_translate/glossary/terms_zh.json`
+- 渲染输出：`paper_translate/render_md.py`、`render_pdf.py`、`render_layout.py`
+- 启动与桌面：`launcher.py`、`create_shortcut.py`、`翻译论文.bat`、`创建桌面快捷方式.bat`、`assets/paper-translate.ico`
+- 测试、文档与打包：`tests/`、`README.md`、`LICENSE`、`pyproject.toml`、`.github/`、`docs/`
