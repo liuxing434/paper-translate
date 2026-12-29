@@ -74,14 +74,6 @@ python translate_paper.py paper.pdf --provider openai --jobs 6 --no-cache
 python translate_paper.py paper.pdf --cache D:\cache\paper.json --glossary my_terms.json
 ```
 
-## 桌面图标（拖拽翻译，Windows）
-
-1. 下载或克隆本仓库后，双击 `创建桌面快捷方式.bat`，桌面会出现蓝色“译”图标的“论文翻译”快捷方式。
-2. 把任意 PDF 文件拖到桌面“论文翻译”图标上松手即可：等价于 `python translate_paper.py 论文.pdf --plain --layout`，在原 PDF 旁边生成 `-对照.md`、`-译文.md`、`-原版对照.pdf`，结束后窗口停留显示结果。
-3. 也可以直接把 PDF 拖到仓库里的 `翻译论文.bat` 上，效果相同；双击 `翻译论文.bat` 只显示使用提示。
-4. 首次运行若缺少 `pymupdf` / `curl_cffi` 会自动执行 `pip install -r requirements.txt`；需要本机已安装 Python 3.10+（推荐 3.12，安装时勾选 Add python.exe to PATH）。
-5. 快捷方式指向仓库文件夹，请不要移动或删除它；图标文件位于 `assets/paper-translate.ico`。
-
 ## 命令行参数
 
 | 参数 | 说明 |
