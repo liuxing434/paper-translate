@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.bak-*
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Local data and generated outputs: never commit
+cache*.json
+*-对照.md
+*-译文.md
+*-对照.pdf
+*-译文.pdf
+*-原版对照.pdf
+*-对照.docx
+test_out/
+_test2/
+*.pdf
+!examples/*.pdf
+!examples/**/*.pdf
