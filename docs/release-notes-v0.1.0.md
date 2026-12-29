@@ -1,4 +1,4 @@
-# paper-translate v0.1.0 发布说明
+# paper-translate v0.1.0（Alpha）发布说明
 
 发布日期：2026-12-29
 
@@ -11,9 +11,10 @@
 - **可插拔翻译服务**：`--provider auto|bing|mymemory|openai|deepl`；`auto` 为 Bing → MyMemory 回退，OpenAI 兼容接口与 DeepL 通过环境变量配置官方 API key。
 - **新增 CLI 选项**：`--provider`、`--cache`、`--glossary`、`--version`。
 - **缓存 schema v2**：缓存键由 schema、provider、目标语言和源文本生成，避免不同服务间串用；默认缓存位置为 Windows `%LOCALAPPDATA%\paper-translate\cache.json`，其他平台按 XDG 缓存目录；支持原子写回。
-- **术语表外置**：内置术语表移至 `glossary/terms_zh.json`，支持 `--glossary` 自定义 JSON，兼容 `{"terms": {"误译": "正译"}}`、`{"terms": [[a, b], ...]}` 与直接键值对象。
-- **健壮性**：公式占位符完整性校验、失败保留英文并计数、缺少 Edge/pandoc/中文字体时给出明确提示而非崩溃、原版式排版失败透明化计数。
-- **工程化**：新增 AGPL-3.0 许可证、`pyproject.toml`、`requirements.txt`、GitHub Actions CI（Windows + Ubuntu，Python 3.12）与完全离线的 `unittest` 测试套件。
+- **术语表包内化**：内置术语表移至 `paper_translate/glossary/terms_zh.json`，通过 `importlib.resources` 读取，并作为 wheel 包数据随 `pip install .` 安装；支持 `--glossary` 自定义 JSON，兼容 `{"terms": {"误译": "正译"}}`、`{"terms": [[a, b], ...]}` 与直接键值对象。
+- **友好错误与降级**：加密、损坏或无页面的 PDF、缺少 API key、术语表错误会在处理前或相应阶段给出中文提示并返回退出码；Edge/pandoc/中文字体异常或外部工具超时、无法启动、非零退出码也会转为中文提示并不中断其他输出。
+- **Windows 桌面拖拽**：新增双击 `创建桌面快捷方式.bat` 生成桌面“论文翻译”图标（蓝色“译”）的使用方式；拖放 PDF 等价于 `--plain --layout`，也可直接拖到 `翻译论文.bat`。
+- **工程化**：新增 AGPL-3.0-only 许可证、PEP 639 打包元数据、`pyproject.toml`、`requirements.txt`、GitHub Actions CI（Python 3.10–3.13 × Windows/Ubuntu，含 wheel 安装校验）与完全离线的 `unittest` 测试套件。
 
 ## 已知边界
 

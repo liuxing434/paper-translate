@@ -9,11 +9,11 @@
 translate_paper.py（薄入口）
         └── paper_translate.cli:main / build_parser
                 └── paper_translate.pipeline:run(args)
-                        ├── extract.py       (A)  PDF 块抽取、行内公式占位、页眉页脚频率
-                        │       └── formula.py (W0) 占位符标记/哨兵/校验/展示
-                        ├── structure.py     (A)  栏序、段落重组、跨页续接
-                        ├── classify.py      (A)  语言/公式/参考文献区判定（含 HEAD_LINE）
-                        ├── translate/       (B)
+                        ├── extract.py       PDF 块抽取、行内公式占位、页眉页脚频率
+                        │       └── formula.py 占位符标记/哨兵/校验/展示
+                        ├── structure.py     栏序、段落重组、跨页续接
+                        ├── classify.py      语言/公式/参考文献区判定（含 HEAD_LINE）
+                        ├── translate/
                         │     ├── __init__.py  PROVIDERS / build_translator / TranslationEngine
                         │     ├── base.py      bad_translation / Translator
                         │     ├── bing.py      Bing
@@ -22,24 +22,24 @@ translate_paper.py（薄入口）
                         │     ├── deepl.py     DeepLTranslator
                         │     ├── cache.py     default_cache_path / make_key / load_cache / save_cache
                         │     └── glossary.py  load_glossary / apply_terms
-                        ├── render_md.py     (C)  render_markdown -> (dual, plain)
-                        ├── render_pdf.py    (C)  md_to_html / html_to_pdf / markdown_to_docx
-                        └── render_layout.py (C)  layout_translate（原版式对照 PDF）
-                └── models.py (W0)  常量 + TypedDict
+                        ├── render_md.py     render_markdown -> (dual, plain)
+                        ├── render_pdf.py    md_to_html / html_to_pdf / markdown_to_docx
+                        └── render_layout.py layout_translate（原版式对照 PDF）
+                └── models.py 常量 + TypedDict
 ```
 
 ## 2. 数据流
 
 1. **入口**：`translate_paper.py` 调 `main()`，解析参数后交给 `pipeline.run(args)`。
 2. **文件检查**：`pymupdf.open(pdf)`；加载缓存（`--no-cache` 时忽略已有缓存）与术语表。
-3. **抽取**（A）：`extract.extract(doc)` 返回 `[{'no','w','h','blocks'}]`，已剔除跨页重复页眉页脚；块内含 `rich_text` 与 `formula_tokens`（`[[Fn]]` 占位符 + 原矢量 bbox）。
-4. **重组**（A）：逐页 `order_blocks`（通栏 → 左栏 → 右栏）→ `merge_paragraphs`（首行缩进/句末标点断段、公式 token 合并重命名）→ `filter_short_paras`；`merge_cross_page` 处理跨页续段。得到 `pages: [{'no','width','paras'}]`。
-5. **参考文献定位**（A）：`classify.locate_ref_region_paras(pages)` 得到 `RefInfo`（段落级）。作者简介区恢复翻译。
-6. **分类收集**（W0 pipeline）：段落分为 `raw`（中文/跳过/参考文献/raw_only/preserve）与 `en` 待译；`en` 段落生成 `('en', {'key','src','display','rich'})`，`rich` 段用 `to_sentinels` 把 `[[Fn]]` 换成 `XFORMULAnX`；缓存键 `make_key(src, provider)`；去重后形成 `pending = [(key, src)]`。
-7. **翻译**（B）：`TranslationEngine.translate_pending` 并发翻译，`bad_translation` 判失败；`src` 含 `XFORMULA` 哨兵时用 `accepted_translation(src, raw)` 校验占位符完整；重试耗尽后 `auto` 回退 MyMemory，显式 provider 不回退；成功写入 `cache[key]`；每 10 个和全部完成时调用 `save()` 与 `progress(done, total)`；返回覆盖全部 key 的 `dict`（失败为 `''`）。
-8. **Markdown 渲染**（C）：`render_markdown` 输出对照/译文文本，写入 `{base}-对照.md` 与可选 `{base}-译文.md`。rich 条目：`out = cache.get(key,'')`，非空时 `accepted_translation(src, to_sentinels(out))` → `apply_terms` → `formula_refs_for_display`，空则回退 `display`。
-9. **PDF / Word**（C）：`--pdf` 经 `md_to_html` + Edge `html_to_pdf`；`--docx` 经 `markdown_to_docx`（pandoc）。
-10. **原版式对照**（C）：`--layout` 调 `layout_translate(doc, cache, out, engine=engine, apply_terms=apply)`，块级分类、原位贴回矢量公式并字体子集化。
+3. **抽取**：`extract.extract(doc)` 返回 `[{'no','w','h','blocks'}]`，已剔除跨页重复页眉页脚；块内含 `rich_text` 与 `formula_tokens`（`[[Fn]]` 占位符 + 原矢量 bbox）。
+4. **重组**：逐页 `order_blocks`（通栏 → 左栏 → 右栏）→ `merge_paragraphs`（首行缩进/句末标点断段、公式 token 合并重命名）→ `filter_short_paras`；`merge_cross_page` 处理跨页续段。得到 `pages: [{'no','width','paras'}]`。
+5. **参考文献定位**：`classify.locate_ref_region_paras(pages)` 得到 `RefInfo`（段落级）。作者简介区恢复翻译。
+6. **分类收集**：段落分为 `raw`（中文/跳过/参考文献/raw_only/preserve）与 `en` 待译；`en` 段落生成 `('en', {'key','src','display','rich'})`，`rich` 段用 `to_sentinels` 把 `[[Fn]]` 换成 `XFORMULAnX`；缓存键 `make_key(src, provider)`；去重后形成 `pending = [(key, src)]`。
+7. **翻译**：`TranslationEngine.translate_pending` 并发翻译，`bad_translation` 判失败；`src` 含 `XFORMULA` 哨兵时用 `accepted_translation(src, raw)` 校验占位符完整；重试耗尽后 `auto` 回退 MyMemory，显式 provider 不回退；成功写入 `cache[key]`；每 10 个和全部完成时调用 `save()` 与 `progress(done, total)`；返回覆盖全部 key 的 `dict`（失败为 `''`）。
+8. **Markdown 渲染**：`render_markdown` 输出对照/译文文本，写入 `{base}-对照.md` 与可选 `{base}-译文.md`。rich 条目：`out = cache.get(key,'')`，非空时 `accepted_translation(src, to_sentinels(out))` → `apply_terms` → `formula_refs_for_display`，空则回退 `display`。
+9. **PDF / Word**：`--pdf` 经 `md_to_html` + Edge `html_to_pdf`；`--docx` 经 `markdown_to_docx`（pandoc）。
+10. **原版式对照**：`--layout` 调 `layout_translate(doc, cache, out, engine=engine, apply_terms=apply)`，块级分类、原位贴回矢量公式并字体子集化。
 11. **收尾**：打印统计、参考文献起始页、输出路径，返回 0。
 
 行内公式约定：`[[Fn]]` 为内部标记，送翻译前转 `XFORMULAnX`，校验译文占位符计数与源一致后统一回 `[[Fn]]`，展示前转 `(公式 n)`。
@@ -57,7 +57,7 @@ translate_paper.py（薄入口）
 | `--jobs N` | 并发线程数，默认 4 |
 | `--provider` | `auto`（默认）/ `bing` / `mymemory` / `openai` / `deepl` |
 | `--cache PATH` | 缓存文件路径，默认见下 |
-| `--glossary PATH` | 术语表路径，默认包内 `glossary/terms_zh.json` |
+| `--glossary PATH` | 术语表路径，默认包内 `paper_translate/glossary/terms_zh.json` |
 | `--version` | 输出 `paper-translate 0.1.0` |
 
 输出文件名与旧版一致：`{base}` 为 PDF 去扩展名的绝对路径。
@@ -73,15 +73,15 @@ translate_paper.py（薄入口）
   - `DEEPL_API_KEY`（必需）、`DEEPL_API_URL`（可选；默认 key 以 `:fx` 结尾用 `https://api-free.deepl.com/v2/translate`，否则 `https://api.deepl.com/v2/translate`）。
 - `build_translator(name)` 构造非 auto 翻译器；缺 key 抛 `ValueError` 并说明缺少的环境变量。
 
-## 5. 模块归属
+## 5. 模块说明
 
-| Worker | 文件 |
+| 模块 | 文件 |
 |---|---|
-| W0 | `translate_paper.py`、`paper_translate/{__init__,models,formula,cli,pipeline}.py`、`AGENTS.md`、`docs/architecture.md` |
-| A | `paper_translate/{extract,structure,classify}.py` |
-| B | `paper_translate/translate/*`、`glossary/terms_zh.json` |
-| C | `paper_translate/{render_md,render_pdf,render_layout}.py` |
-| D | `tests/`、`README.md`、`LICENSE`、`pyproject.toml`、CI 等 |
+| 入口与公共层 | `translate_paper.py`、`paper_translate/{__init__,models,formula,cli,pipeline}.py`、`AGENTS.md`、`docs/architecture.md` |
+| 抽取、重排与分类 | `paper_translate/{extract,structure,classify}.py` |
+| 翻译、缓存与术语表 | `paper_translate/translate/*`、`paper_translate/glossary/terms_zh.json` |
+| 渲染输出 | `paper_translate/{render_md,render_pdf,render_layout}.py` |
+| 测试、文档与打包 | `tests/`、`README.md`、`LICENSE`、`pyproject.toml`、`.github/`、`docs/` |
 
 ## 6. 接口契约
 
@@ -104,20 +104,20 @@ translate_paper.py（薄入口）
 - `accepted_translation(src, out) -> str`：占位符计数与 `src` 不一致返回 `''`；通过后统一回 `[[Fn]]`，保留“号星”与标点前空格修正
 - `formula_refs_for_display(text) -> str`：`[[Fn]]` → `(公式 n)`
 
-### extract.py（A）
+### extract.py
 - `extract(doc) -> list[Page]`：`[{'no','w','h','blocks'}]`，含跨页重复页眉页脚剔除
 - `extract_page_blocks(page) -> tuple[list[Block], Counter]`
 - `join_block_text(raw: str) -> str`
 - `is_running_margin(bbox, size, page_h) -> bool`
 
-### structure.py（A）
+### structure.py
 - `order_blocks(blocks, width, height=None) -> list[list[Block]]`
 - `merge_paragraphs(col_blocks, page_w=None) -> list[Paragraph]`
 - `filter_short_paras(paras) -> list[Paragraph]`
 - `merge_cross_page(pages) -> None`（原地修改）
 - `smart_join(a, b) -> str`
 
-### classify.py（A）
+### classify.py
 - `kind_of(t) -> 'zh'|'en'|'skip'`
 - `looks_like_ref(t) -> bool`
 - `is_formula_junk(t) -> bool`
@@ -130,22 +130,22 @@ translate_paper.py（薄入口）
 - `in_ref_block(pi, block, region, page_width) -> bool`：参考文献条目（含 `REF_ENTRY` 匹配）且非标题块本身为 True；作者简介区 False
 - 导出常量 `HEAD_LINE`（首字下沉/标题行正则，渲染层用）
 
-### translate/base.py（B）
+### translate/base.py
 - `bad_translation(v) -> bool`
 - `class Translator(ABC)`：属性 `name: str`；`translate(self, text) -> str`；`refresh(self) -> None`
 
-### translate/cache.py（B）
+### translate/cache.py
 - `CACHE_SCHEMA = 'v2'`
 - `default_cache_path() -> str`
 - `make_key(src, provider='auto', target_lang='zh-CN') -> str`
 - `load_cache(path=None) -> dict[str, str]`
 - `save_cache(cache, path=None) -> None`
 
-### translate/glossary.py（B）
-- `load_glossary(path=None) -> list[tuple[str, str]]`（None 读包内 `glossary/terms_zh.json`；`{"terms": {"误译":"正译",...}}` 保序，也接受 `{"terms": [[a,b],...]}`）
+### translate/glossary.py
+- `load_glossary(path=None) -> list[tuple[str, str]]`（None 通过 `importlib.resources` 读包内 `paper_translate/glossary/terms_zh.json`；`{"terms": {"误译":"正译",...}}` 保序，也接受 `{"terms": [[a,b],...]}`）
 - `apply_terms(text, terms) -> str`
 
-### translate/__init__.py（B）
+### translate/__init__.py
 - `PROVIDERS = ('auto', 'bing', 'mymemory', 'openai', 'deepl')`
 - `build_translator(name) -> Translator`
 - `class TranslationEngine`：
@@ -154,15 +154,15 @@ translate_paper.py（薄入口）
   - `translate_pending(self, pending: list[tuple[str, str]]) -> dict[str, str]`
   - `translate_one(self, src: str) -> str`
 
-### render_md.py（C）
+### render_md.py
 - `render_markdown(pages, cache, *, source_name, page_count, ref_info, apply_terms) -> tuple[str, str]`
 
-### render_pdf.py（C）
+### render_pdf.py
 - `md_to_html(lines: list[str], title: str) -> str`
 - `html_to_pdf(html_text: str, pdf_path: str) -> bool`
 - `markdown_to_docx(md_path: str, docx_path: str) -> bool`
 
-### render_layout.py（C）
+### render_layout.py
 - `layout_translate(doc, cache, out_path, *, engine, apply_terms) -> bool`
 
 ### cli.py（完整实现）
@@ -178,3 +178,4 @@ translate_paper.py（薄入口）
 - 缺少中文字体：`layout_translate` 打印 `  原版式对照失败：未找到中文字体` 并返回 False。
 - 缺少 Edge：`html_to_pdf` 打印明确提示并返回 False；缺少 pandoc：`markdown_to_docx` 打印明确提示并返回 False。
 - 翻译失败：正文保留英文原文并计数打印；缓存写入原子化，失败不阻塞主流程。
+- 输入、PDF 打开和基础配置错误由 `pipeline.run(args) -> int` 在处理前以中文提示返回退出码 `1`：找不到文件、损坏或加密 PDF、0 页、术语表错误，以及缺少 `OPENAI_API_KEY` / `DEEPL_API_KEY` 等配置错误均不打印 Traceback。

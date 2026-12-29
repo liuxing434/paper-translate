@@ -1,5 +1,7 @@
 # paper-translate
 
+> 状态：v0.1.0 Alpha（早期版本），仅支持英译中，行为与输出可能调整。
+
 本地英文论文转中文工具：从 PDF 文本层抽取内容，输出中英对照 Markdown、纯译文 Markdown、PDF、原版式对照 PDF 与 Word。保留公式矢量与原版式，适合个人学习与研究使用。
 
 ## 功能特性
@@ -11,45 +13,53 @@
 - **离线缓存与术语表**：翻译结果缓存到本地，术语表外置为 JSON 可自定义。
 - **健壮降级**：缺少字体、Edge 或 pandoc 时给出明确提示并跳过对应输出；翻译失败保留英文并计数。
 
-## 安装
+## 使用方式
 
-推荐 Python 3.12。
+需要 Python 3.10+，推荐 3.12；CI 覆盖 3.10–3.13（Windows + Ubuntu）。
+
+依赖仅包含 `pymupdf>=1.24`（PDF 解析、渲染与字体处理）和 `curl_cffi>=0.7`（HTTP 请求）。可选外部工具：Microsoft Edge 用于 `--pdf`，pandoc 用于 `--docx`，中文字体用于 `--layout`。
+
+### 1. 源码运行
+
+克隆或下载仓库，然后安装依赖：
 
 ```bash
 pip install -r requirements.txt
-```
-
-依赖仅包含：
-
-- `pymupdf>=1.24`：PDF 解析、渲染与字体处理
-- `curl_cffi>=0.7`：HTTP 请求（翻译服务使用）
-
-可选外部工具：
-
-- Microsoft Edge：仅 `--pdf` 需要
-- pandoc：仅 `--docx` 需要
-- 中文字体（如微软雅黑、宋体、黑体）：仅 `--layout` 原版式对照需要
-
-也可以安装为命令：
-
-```bash
-pip install -e .
-paper-translate 论文.pdf --plain --layout
-```
-
-## 快速开始
-
-直接运行源码：
-
-```bash
 python translate_paper.py 论文.pdf
 ```
 
-推荐组合（生成对照 Markdown、纯译文 Markdown 与原版式对照 PDF）：
+推荐 Windows 命令（生成对照 Markdown、纯译文 Markdown 与原版式对照 PDF）：
 
 ```bash
 py -3.12 translate_paper.py 论文.pdf --plain --layout
 ```
+
+### 2. 安装为命令
+
+从仓库根目录安装后直接使用：
+
+```bash
+pip install .
+paper-translate 论文.pdf --plain --layout
+```
+
+开发时可使用可编辑安装：
+
+```bash
+pip install -e .
+```
+
+wheel 包含 Python 包、默认术语表和 `LICENSE`；不包含 Windows 拖拽脚本或图标，它们随仓库提供。
+
+### 3. Windows 拖拽图标
+
+保留仓库中的 `翻译论文.bat`、`创建桌面快捷方式.bat`、`launcher.py`、`create_shortcut.py` 和 `assets/paper-translate.ico`。
+
+1. 下载或克隆仓库后，双击 `创建桌面快捷方式.bat`；桌面会出现蓝色“译”图标的“论文翻译”快捷方式。
+2. 将任意 PDF拖到桌面“论文翻译”图标上松手，即等价于 `python translate_paper.py 论文.pdf --plain --layout`，并在原 PDF 旁生成 `-对照.md`、`-译文.md`、`-原版对照.pdf`。
+3. 也可直接将 PDF拖到仓库里的 `翻译论文.bat` 上；双击 `翻译论文.bat` 只显示使用提示。
+4. 首次运行缺少 `pymupdf` 或 `curl_cffi` 时会自动执行 `pip install -r requirements.txt`。
+5. 需要 Python 3.10+（推荐 3.12，安装时勾选 Add python.exe to PATH）；快捷方式指向仓库文件夹，请不要移动或删除仓库文件夹。
 
 常用示例：
 
@@ -85,8 +95,10 @@ python translate_paper.py paper.pdf --cache D:\cache\paper.json --glossary my_te
 | `--jobs N` | 并发翻译线程数，默认 `4` |
 | `--provider` | `auto`（默认）/ `bing` / `mymemory` / `openai` / `deepl` |
 | `--cache PATH` | 缓存文件路径，默认见“缓存与术语表” |
-| `--glossary PATH` | 术语表 JSON 路径，默认包内 `glossary/terms_zh.json` |
+| `--glossary PATH` | 术语表 JSON 路径，默认包内 `paper_translate/glossary/terms_zh.json` |
 | `--version` | 输出 `paper-translate 0.1.0` |
+
+输入或配置错误（如文件不存在、PDF 无法打开、缺少 API key 或术语表无效）会打印中文提示并返回退出码 `1`；成功完成时返回退出码 `0`。
 
 ## 输出文件
 
@@ -136,7 +148,7 @@ python translate_paper.py paper.pdf --provider deepl
 
 ### 术语表
 
-默认使用包内 `glossary/terms_zh.json`，可用 `--glossary PATH` 指定自定义文件。JSON 格式支持：
+默认使用包内 `paper_translate/glossary/terms_zh.json`，可用 `--glossary PATH` 指定自定义文件。包内术语表通过 `importlib.resources` 读取。JSON 格式支持：
 
 ```json
 {
@@ -188,6 +200,18 @@ python translate_paper.py paper.pdf --provider deepl
 **拖拽图标时提示 Python was not found？**  
 请安装 Python 3.12（安装时勾选 Add python.exe to PATH）后重试；桌面快捷方式不会自己安装 Python。
 
+**提示 `无法打开 PDF：文件已加密，需要密码` 或 `文件损坏或不是有效的 PDF`？**
+
+先解密或修复 PDF，再重试；扫描件没有可提取文本层时需先自行 OCR。
+
+**提示 `翻译服务配置错误` 或缺少 `OPENAI_API_KEY`（或 `DEEPL_API_KEY`）？**
+
+设置对应环境变量，或改用 `--provider auto/bing/mymemory`；程序会在开始处理文档前直接退出并返回非 0 状态。
+
+**提示 `术语表错误：...`？**
+
+检查 `--glossary` 指向的路径和 JSON 格式。
+
 **Markdown 里出现 `(公式 1)` 而不是公式内容？**  
 这是公式位置标记；矢量公式保留在原版式对照 PDF 中，Markdown 不嵌入公式图片或 LaTeX。
 
@@ -220,7 +244,8 @@ paper_translate/                核心包
   render_pdf.py                 HTML/PDF/Word
   render_layout.py              原版式对照
   translate/                    翻译器、缓存、术语表与引擎
-glossary/terms_zh.json          默认术语表
+  glossary/
+    terms_zh.json               默认术语表（包内数据）
 tests/                          离线 unittest 测试
 docs/                           架构、已知边界与发布说明
 ```
@@ -228,6 +253,7 @@ docs/                           架构、已知边界与发布说明
 ## 许可证与声明
 
 - 本项目许可证：AGPL-3.0-only，见 [`LICENSE`](LICENSE)。
+- wheel 内置 `LICENSE` 文件。
 - 第三方依赖许可：PyMuPDF 为 AGPL-3.0；curl_cffi 为 MIT。
 - 本仓库不包含任何第三方论文 PDF 数据，也不包含旧版单文件脚本的原始数据文件。
 - 工具仅用于个人学习与研究；请遵守论文版权以及所用翻译服务的条款与隐私政策。
