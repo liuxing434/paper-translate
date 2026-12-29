@@ -28,6 +28,29 @@ def make_pdf(path, encryption=None):
     doc.close()
 
 
+def make_empty_pdf(path):
+    objects = [
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [] /Count 0 >>',
+    ]
+    pdf = bytearray(b'%PDF-1.4\n')
+    offsets = []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf.extend(f'{number} 0 obj\n'.encode('ascii'))
+        pdf.extend(obj + b'\nendobj\n')
+    xref_offset = len(pdf)
+    pdf.extend(f'xref\n0 {len(objects) + 1}\n'.encode('ascii'))
+    pdf.extend(b'0000000000 65535 f \n')
+    for offset in offsets:
+        pdf.extend(f'{offset:010d} 00000 n \n'.encode('ascii'))
+    pdf.extend(
+        f'trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n'
+        f'startxref\n{xref_offset}\n%%EOF\n'.encode('ascii'))
+    with open(path, 'wb') as f:
+        f.write(pdf)
+
+
 def make_args(pdf, cache, *options):
     return build_parser().parse_args([
         pdf, '--no-cache', '--cache', cache, *options,
@@ -53,6 +76,20 @@ class TestPipelineErrors(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn('无法打开 PDF', out.getvalue())
             self.assertNotIn('Traceback', out.getvalue())
+            self.assert_no_markdown_output(pdf)
+
+    def test_empty_pdf_fails_before_translation(self):
+        with tempfile.TemporaryDirectory() as td:
+            pdf = os.path.join(td, 'empty.pdf')
+            cache = os.path.join(td, 'cache.json')
+            make_empty_pdf(pdf)
+            out = io.StringIO()
+            with patch('paper_translate.translate.build_translator',
+                       side_effect=AssertionError('translator was initialized')), \
+                    contextlib.redirect_stdout(out):
+                rc = pipeline.run(make_args(pdf, cache))
+            self.assertEqual(rc, 1)
+            self.assertIn('文档没有任何页面', out.getvalue())
             self.assert_no_markdown_output(pdf)
 
     def test_encrypted_pdf_fails_with_friendly_message(self):
