@@ -21,9 +21,11 @@
 
 ### 1. 源码运行
 
-克隆或下载仓库，然后安装依赖：
+克隆仓库，然后安装依赖运行：
 
 ```bash
+git clone https://github.com/liuxing434/paper-translate.git
+cd paper-translate
 pip install -r requirements.txt
 python translate_paper.py 论文.pdf
 ```
