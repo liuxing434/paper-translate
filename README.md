@@ -64,6 +64,14 @@ python translate_paper.py paper.pdf --provider openai --jobs 6 --no-cache
 python translate_paper.py paper.pdf --cache D:\cache\paper.json --glossary my_terms.json
 ```
 
+## 桌面图标（拖拽翻译，Windows）
+
+1. 下载或克隆本仓库后，双击 `创建桌面快捷方式.bat`，桌面会出现蓝色“译”图标的“论文翻译”快捷方式。
+2. 把任意 PDF 文件拖到桌面“论文翻译”图标上松手即可：等价于 `python translate_paper.py 论文.pdf --plain --layout`，在原 PDF 旁边生成 `-对照.md`、`-译文.md`、`-原版对照.pdf`，结束后窗口停留显示结果。
+3. 也可以直接把 PDF 拖到仓库里的 `翻译论文.bat` 上，效果相同；双击 `翻译论文.bat` 只显示使用提示。
+4. 首次运行若缺少 `pymupdf` / `curl_cffi` 会自动执行 `pip install -r requirements.txt`；需要本机已安装 Python 3.10+（推荐 3.12，安装时勾选 Add python.exe to PATH）。
+5. 快捷方式指向仓库文件夹，请不要移动或删除它；图标文件位于 `assets/paper-translate.ico`。
+
 ## 命令行参数
 
 | 参数 | 说明 |
@@ -177,6 +185,9 @@ python translate_paper.py paper.pdf --provider deepl
 **加了 `--no-cache` 为什么还有缓存文件？**  
 `--no-cache` 表示忽略已有缓存重新翻译，新结果仍会写回缓存路径，便于下次复用。
 
+**拖拽图标时提示 Python was not found？**  
+请安装 Python 3.12（安装时勾选 Add python.exe to PATH）后重试；桌面快捷方式不会自己安装 Python。
+
 **Markdown 里出现 `(公式 1)` 而不是公式内容？**  
 这是公式位置标记；矢量公式保留在原版式对照 PDF 中，Markdown 不嵌入公式图片或 LaTeX。
 
@@ -195,6 +206,11 @@ python -m unittest discover -s tests -v
 
 ```
 translate_paper.py              兼容旧版的薄入口
+翻译论文.bat                    拖拽 / 快捷方式启动脚本（Windows）
+创建桌面快捷方式.bat            在桌面生成带图标的“论文翻译”快捷方式
+launcher.py                     启动器：检查依赖并调用主程序
+create_shortcut.py              生成桌面快捷方式（.lnk）的脚本
+assets/paper-translate.ico      桌面图标
 paper_translate/                核心包
   cli.py / pipeline.py          命令行与主流程
   extract.py / structure.py     抽取与重组
